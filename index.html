@@ -1,285 +1,1668 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HTML Runner</title>
-<meta name="description" content="Write HTML, CSS and JavaScript with VS Code-style suggestions, run it live, browse the web and get AI help — works offline once installed.">
-<meta name="theme-color" content="#0c0f15">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="HTML Runner">
-<link rel="manifest" href="manifest.webmanifest">
-<script>
-/* Catch Chrome's one-time install signal before anything else loads */
-(function () {
-  var S = window.__hrInstall = { evt: null, installed: false, start: Date.now(), seen: 0, clicked: false };
-  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.evt = e; document.dispatchEvent(new Event('hr-installable')); });
-  addEventListener('appinstalled', function () { S.evt = null; S.installed = true; document.dispatchEvent(new Event('hr-installed')); });
-  addEventListener('pointerdown', function () { S.clicked = true; }, { capture: true, once: true });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { S.seen += (Date.now() - S.start) / 1000; } else { S.start = Date.now(); }
-  });
-})();
-</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="FaceLens" />
+  <title>FaceLens — Face Filter Studio</title>
 
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css">
+  <!-- Inline Web App Manifest via Data URI for PWA installability -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"FaceLens Studio","short_name":"FaceLens","display":"standalone","orientation":"portrait","background_color":"#FFFFFF","theme_color":"#FFFFFF","start_url":"."}' />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #0F172A;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .glass-light {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    input[type="range"].intensity-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: rgba(15, 23, 42, 0.14);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].intensity-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"].intensity-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .rec-dot {
+      animation: pulseDot 1.2s ease-in-out infinite;
+    }
+    #flashOverlay {
+      transition: opacity 0.25s ease-out;
+    }
+  </style>
 </head>
-<body>
-<div class="phone" id="phone" data-nav="buttons">
+<body class="bg-white text-slate-900 flex flex-col">
 
-  <!-- ============ STATUS BAR ============ -->
-  <div class="statusbar" id="statusbar" aria-hidden="true">
-    <span class="sb-time" id="sbTime">9:41</span>
-    <span class="sb-right">
-      <i class="sb-proxy" id="sbProxy" hidden title="Pages load through your page server"></i>
-      <svg id="sbNet" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r="1.3" class="dotfill"/></svg>
-      <span class="sb-batt" id="sbBatt" hidden><i></i></span><span class="sb-pct" id="sbBattPct"></span>
-    </span>
-  </div>
+  <main class="relative w-full h-full flex flex-col bg-slate-50 overflow-hidden">
 
-  <div class="screen" id="screen">
+    <div id="viewport" class="relative w-full h-full flex-1 bg-slate-100 overflow-hidden">
+      <video id="cameraVideo" playsinline autoplay muted class="hidden"></video>
+      <canvas id="outputCanvas" class="w-full h-full block object-cover"></canvas>
+      <div id="flashOverlay" class="pointer-events-none absolute inset-0 bg-white opacity-0 z-30"></div>
 
-    <!-- ============ HOME SCREEN ============ -->
-    <div class="launcher" id="launcher">
-      <div class="lpages" id="lpages" aria-label="Home screen"></div>
-      <button class="hself" id="installApp" hidden type="button">
-        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
-        <span><b>Install HTML Runner</b><small>Opens full screen and works offline</small></span>
-      </button>
-      <div class="ldots" id="ldots"></div>
-      <div class="dockbar">
-        <div class="dock" id="dock" role="list" aria-label="Favourites"></div>
-        <form class="hsearch" id="hSearch" autocomplete="off">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <label for="hSearchInput" class="sr">Search or type a web address</label>
-          <input id="hSearchInput" type="text" inputmode="search" enterkeyhint="search" placeholder="Search or type a web address" spellcheck="false" autocapitalize="off">
-          <button type="button" class="hs-ai" id="hAskAI" title="Ask AI"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></button>
-        </form>
-      </div>
-
-      <!-- all apps (swipe up) -->
-      <div class="adrawer" id="adrawer" aria-hidden="true">
-        <div class="ad-grab"></div>
-        <div class="ad-search">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <input id="adSearch" type="search" placeholder="Search apps and the web" spellcheck="false" autocapitalize="off" enterkeyhint="search">
+      <header class="absolute top-0 left-0 right-0 z-20 px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+        <div class="glass-light rounded-full px-3.5 py-2 flex items-center gap-2 shadow-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+          <span class="text-sm font-semibold tracking-tight text-slate-900">FaceLens</span>
+          <span id="trackingBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+            Init...
+          </span>
         </div>
-        <div class="ad-scroll" id="adScroll"><div class="ad-grid" id="adGrid" role="list"></div></div>
+
+        <div id="recTimerPill" class="hidden glass-light rounded-full px-3.5 py-1.5 flex items-center gap-2 shadow-sm border border-red-200 bg-white/95">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 rec-dot"></span>
+          <span id="recTimerText" class="text-xs font-semibold tabular-nums text-red-600">00:00</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="micToggleBtn" type="button" title="Toggle Microphone"
+            class="glass-light w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-white active:scale-95 transition shadow-sm">
+            <svg id="micOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+            </svg>
+            <svg id="micOffIcon" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 4.142-3.358 7.5-7.5 7.5a7.46 7.46 0 0 1-4.8-1.74m-2.7-5.76A7.5 7.5 0 0 1 12 3a7.5 7.5 0 0 1 7.5 7.5ZM3 3l18 18" />
+            </svg>
+          </button>
+
+          <button id="mirrorToggleBtn" type="button" title="Mirror Preview"
+            class="glass-light w-10 h-10 rounded-full flex items-center justify-center text-blue-600 hover:bg-white active:scale-95 transition shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+          </button>
+
+          <button id="flipCameraBtn" type="button" title="Switch Front/Back Camera"
+            class="glass-light w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-white active:scale-95 transition shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="permissionOverlay" class="hidden absolute inset-0 z-40 bg-white/95 flex items-center justify-center p-6">
+        <div class="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 shadow-xl text-center">
+          <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
+            </svg>
+          </div>
+          <h2 class="text-lg font-semibold text-slate-900 mb-1.5">Camera Access Needed</h2>
+          <p id="permissionMessage" class="text-sm text-slate-500 mb-5 leading-relaxed">
+            Allow camera access to use live face filters and record videos. Everything runs locally on your device.
+          </p>
+          <div class="flex flex-col gap-2.5">
+            <button id="retryCameraBtn" type="button"
+              class="w-full py-2.5 px-4 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold active:scale-95 transition">
+              Allow Camera
+            </button>
+            <button id="demoModeBtn" type="button"
+              class="w-full py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold active:scale-95 transition">
+              Try Demo Mode (No Camera)
+            </button>
+          </div>
+        </div>
       </div>
+
+      <div id="toast" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-medium shadow-lg opacity-0 transition-opacity duration-200"></div>
     </div>
 
-    <!-- ============ BROWSER ============ -->
-    <section class="view bwin" id="view-browser" aria-label="Browser">
-      <div class="btop">
-        <button type="button" class="bi" id="bHome" title="Home page"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg></button>
-        <form class="bpill" id="addrForm" autocomplete="off">
-          <span class="block" id="bLock"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
-          <label for="addrInput" class="sr">Address</label>
-          <input id="addrInput" type="text" inputmode="url" enterkeyhint="go" placeholder="Search or type a web address" spellcheck="false" autocapitalize="off" autocorrect="off">
-          <button type="submit" class="bgo" id="bGo">Go</button>
-        </form>
-        <button type="button" class="bi btabs-btn" id="bTabs" title="Tabs"><span id="bTabCount">1</span></button>
-        <button type="button" class="bi" id="bMenu" title="Menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button>
-        <div class="bprog" id="bProg"></div>
-      </div>
-      <div class="binfo" id="bInfo" hidden>
-        <div><b>Some sites won’t load inside apps.</b> Google, YouTube, Instagram, banks and similar sites send an <code>X-Frame-Options</code> security header that blocks them here (“blocked by response”). Open alternatives like DuckDuckGo and Wikipedia work fine, YouTube video links play through YouTube’s own player, and anything else can open full screen.</div>
-        <button type="button" class="bx" id="bInfoClose" aria-label="Dismiss">×</button>
-      </div>
-      <div class="bstage" id="bstage"></div>
-
-      <!-- ⋮ menu -->
-      <div class="bmenu" id="bMenuPanel" hidden>
-        <div class="bm-row">
-          <button type="button" id="bmFwd" title="Forward"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-          <button type="button" id="bmStar" title="Bookmark"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
-          <button type="button" id="bmReload" title="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
-          <button type="button" id="bmChrome" title="Open in Chrome"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+    <section class="relative z-20 bg-white border-t border-slate-200/80 pt-2.5 pb-5 px-3 shadow-[0_-8px_30px_rgba(15,23,42,0.06)]">
+      <!-- Category Tabs + Persistent Enhancers (Touch Up & Low Light) -->
+      <div class="flex items-center justify-between gap-2 max-w-lg mx-auto mb-2 px-1">
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-full">
+          <button id="tabArBtn" type="button" class="cat-tab px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-900 shadow-sm transition">Face AR</button>
+          <button id="tabFilterBtn" type="button" class="cat-tab px-3 py-1 rounded-full text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition">Filters</button>
+          <button id="tabBgBtn" type="button" class="cat-tab px-3 py-1 rounded-full text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition">Backgrounds</button>
         </div>
-        <button type="button" data-m="newtab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New tab</button>
-        <button type="button" data-m="bookmarks"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Bookmarks</button>
-        <button type="button" data-m="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History</button>
-        <button type="button" data-m="add"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Add to Home screen</button>
-        <button type="button" data-m="full"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Open full screen</button>
-        <button type="button" data-m="sethome"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Use as home page</button>
-        <button type="button" data-m="proxy"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span>Page server</span><small id="bmProxyState">Off</small></button>
-        <button type="button" data-m="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Browser settings</button>
-      </div>
-
-      <!-- tabs overview -->
-      <div class="bpanel" id="bTabsPanel" hidden>
-        <div class="bp-head"><h2>Tabs</h2><button type="button" class="btn" id="bCloseAll">Close all</button><button type="button" class="btn run" id="bNewTab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New tab</button></div>
-        <div class="tgrid" id="tgrid"></div>
-      </div>
-
-      <!-- bookmarks + history -->
-      <div class="bpanel" id="bLibrary" hidden>
-        <div class="bp-head"><button type="button" class="bi" id="bLibBack" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <div class="seg lib-seg" role="tablist"><button type="button" role="tab" data-lib="bookmarks" aria-selected="true">Bookmarks</button><button type="button" role="tab" data-lib="history" aria-selected="false">History</button></div></div>
-        <div class="lib-list" id="libList"></div>
-        <div class="lib-foot"><button type="button" class="btn danger" id="libClear">Clear history</button></div>
-      </div>
-    </section>
-
-<!-- ============ CODE ============ -->
-<section class="view" id="view-code" aria-label="Code">
-  <div class="pane-switch" id="paneSwitch">
-    <button data-pane="editor" aria-pressed="true">Code</button>
-    <button data-pane="preview" aria-pressed="false">Preview</button>
-  </div>
-  <div class="split" id="split" data-pane="editor">
-    <div class="pane editor-pane">
-      <div class="toolbar">
-        <div class="files" id="fileTabs" role="tablist">
-          <button role="tab" data-file="html" aria-selected="true"><i class="dot html"></i>index.html</button>
-          <button role="tab" data-file="css"><i class="dot css"></i>style.css</button>
-          <button role="tab" data-file="js"><i class="dot js"></i>script.js</button>
+        <div class="flex items-center gap-1.5">
+          <button id="touchUpBtn" type="button" title="Touch Up (Skin Smoothing)"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-600 transition active:scale-95">
+            ✨ Touch Up
+          </button>
+          <button id="lowLightBtn" type="button" title="Low Light Mode"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-600 transition active:scale-95">
+            🌙 Low Light
+          </button>
         </div>
-        <div class="spacer"></div>
-        <button class="btn icon" id="menuBtn" aria-haspopup="true" title="Project menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
-        <button class="btn run" id="runBtn" title="Run (Ctrl/⌘ + Enter)"><svg viewBox="0 0 24 24" class="fill"><path d="M7 4l13 8-13 8z"/></svg>Run</button>
       </div>
-      <div class="menu" id="menu" hidden>
-        <div class="menu-head"><span id="projName">Untitled project</span></div>
-        <button data-act="new">New project…</button>
-        <button data-act="save">Save project</button>
-        <button data-act="saveas">Save as…</button>
-        <button data-act="open">Open saved project…</button>
-        <hr>
-        <button data-act="upload">Upload files (.html .css .js)</button>
-        <button data-act="download">Download as one .html file</button>
-        <button data-act="home">Add to Home screen as an app</button>
-        <button data-act="format">Format current file</button>
-        <hr>
-        <label class="menu-check"><input type="checkbox" id="autoRun"> Auto-run while typing</label>
-        <label class="menu-check"><input type="checkbox" id="smartSuggest" checked> Smart suggestions (works offline, no AI)</label>
-        <label class="menu-check"><input type="checkbox" id="aiComplete"> AI autocomplete (uses your AI model and its limits)</label>
-        <label class="menu-check"><input type="checkbox" id="wrapLines"> Wrap long lines</label>
-      </div>
-      <div class="editor-host" id="editorHost">
-        <div class="loading" id="editorLoading">Loading the editor…</div>
-      </div>
-      <input type="file" id="fileInput" accept=".html,.htm,.css,.js,.mjs,.txt" multiple hidden>
-    </div>
 
-    <div class="pane preview-pane" id="previewPane">
-      <div class="toolbar">
-        <div class="seg" id="mode" role="radiogroup" aria-label="Preview mode">
-          <button role="radio" data-mode="connected" aria-checked="true" title="Runs as a real page on this app's address. Firebase, fetch, logins and storage work.">Connected</button>
-          <button role="radio" data-mode="isolated" aria-checked="false" title="Runs in a locked sandbox with no access to this app's storage. Use for code you don't trust.">Isolated</button>
-        </div>
-        <select id="device" title="Preview width" aria-label="Preview width">
-          <option value="100%">Full width</option>
-          <option value="820px">Tablet</option>
-          <option value="390px">Phone</option>
-        </select>
-        <div class="spacer"></div>
-        <span class="meta" id="runInfo">Not run yet</span>
-        <button class="btn icon" id="toBrowser" title="Open in the built-in browser"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button>
-        <button class="btn icon" id="popOut" title="Open in a new browser tab"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+      <input id="customBgInput" type="file" accept="image/*" class="hidden" />
+
+      <div id="intensityRow" class="max-w-xs mx-auto mb-2.5 flex items-center gap-3 px-2 opacity-100 transition-opacity">
+        <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Effect</span>
+        <input id="intensitySlider" type="range" min="0.1" max="1.6" step="0.05" value="0.95" class="intensity-slider flex-1" />
+        <span id="intensityValue" class="text-[11px] font-semibold tabular-nums text-slate-600 w-8 text-right">95%</span>
       </div>
-      <div class="stage" id="stage"><div class="frame-wrap" id="frameWrap"></div></div>
-      <div class="console closed" id="console">
-        <button class="con-head" id="conHead" aria-expanded="false">
-          <span>Console <i class="count" id="count">0</i></span>
-          <span class="meta" id="conClear" role="button" tabindex="0">Clear</span>
+
+      <div id="filterCarousel" class="flex items-center gap-2 overflow-x-auto no-scrollbar px-1 pb-3 snap-x snap-mandatory"></div>
+
+      <div class="flex items-center justify-center gap-7 mt-1">
+        <button id="snapshotBtn" type="button" title="Take Photo"
+          class="w-12 h-12 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 flex items-center justify-center active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
+          </svg>
         </button>
-        <div class="log" id="log"><div class="empty">console.log output and errors from your page show up here.</div></div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<!-- ============ AI ============ -->
-<section class="view" id="view-ai" aria-label="AI">
-  <div class="ai-wrap">
-    <aside class="ai-side" id="aiSide">
-      <h2>Model</h2>
-      <label class="field"><span>Provider</span><select id="provider"></select></label>
-      <p class="hint" id="providerNote"></p>
-      <label class="field" id="keyField"><span>API key <a id="keyLink" target="_blank" rel="noopener">Get a free key</a></span>
-        <input id="apiKey" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false"></label>
-      <label class="field" id="baseField" hidden><span>Base URL (OpenAI-compatible)</span><input id="baseUrl" type="url" placeholder="https://…/v1" spellcheck="false"></label>
-      <label class="field"><span>Model <button class="link" id="refreshModels" type="button">Refresh list</button></span>
-        <input id="modelSearch" type="search" placeholder="Filter models…" spellcheck="false">
-      </label>
-      <label class="menu-check"><input type="checkbox" id="freeOnly" checked> Free models only (where the provider reports prices)</label>
-      <div class="models" id="modelList" role="listbox" aria-label="Models"></div>
-      <p class="hint" id="modelStatus"></p>
-      <hr>
-      <label class="menu-check"><input type="checkbox" id="autoSwitch" checked> When a provider runs out, switch to the next one that's set up</label>
-      <p class="hint">Keys are saved only in this browser on this device. Code you run in <b>Connected</b> mode shares this app's storage, so only run code you trust there.</p>
-    </aside>
-    <div class="chat">
-      <div class="chat-head">
-        <button class="btn ghost" id="aiSideToggle"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="currentModel">Choose a model</span></button>
-        <div class="spacer"></div>
-        <button class="btn ghost" id="clearChat">New chat</button>
-      </div>
-      <div class="messages" id="messages"></div>
-      <form class="composer" id="composer">
-        <label class="menu-check small"><input type="checkbox" id="withCode" checked> Include my current code</label>
-        <div class="composer-row">
-          <label for="prompt" class="sr">Message</label>
-          <textarea id="prompt" rows="2" placeholder="Ask for code, a fix, or an explanation…"></textarea>
-          <button class="btn run" id="send" type="submit">Send</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</section>
+        <button id="recordBtn" type="button" title="Record Video"
+          class="relative w-16 h-16 rounded-full border-4 border-slate-200 bg-white flex items-center justify-center active:scale-95 transition shadow-sm">
+          <span id="recordInner" class="w-11 h-11 rounded-full bg-red-500 transition-all duration-200"></span>
+        </button>
 
-    <!-- ============ SETTINGS ============ -->
-    <section class="view setwin" id="view-settings" aria-label="Settings">
-      <div class="set-head"><h1>Settings</h1></div>
-      <div class="set-scroll" id="setScroll"></div>
+        <button id="downloadLastBtn" type="button" title="Download Last Recording"
+          class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 text-slate-400 flex items-center justify-center active:scale-95 transition disabled:opacity-40"
+          disabled>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+        </button>
+      </div>
     </section>
+  </main>
 
-    <!-- web apps you added open here, each in its own window -->
+  <script type="module">
+    const AR_FILTERS = [
+      { id: 'normal',    label: 'Normal',      emoji: '✨', hasIntensity: false },
+      { id: 'fullbeard', label: 'Full Beard',  emoji: '🧔', hasIntensity: true  },
+      { id: 'longbeard', label: 'Long Beard',  emoji: '🧙', hasIntensity: true  },
+      { id: 'bigstache', label: 'Thick Stache',emoji: '🥸', hasIntensity: true  },
+      { id: 'bigeyes',   label: 'Pop Face',    emoji: '👀', hasIntensity: true  },
+      { id: 'smile',     label: 'Wide Smile',  emoji: '😁', hasIntensity: true  },
+      { id: 'chipmunk',  label: 'Chipmunk',    emoji: '🐿️', hasIntensity: true  },
+      { id: 'tinyface',  label: 'Tiny Face',   emoji: '🤏', hasIntensity: true  },
+      { id: 'bignose',   label: 'Big Nose',    emoji: '👃', hasIntensity: true  },
+      { id: 'tallface',  label: 'Alien Head',  emoji: '👽', hasIntensity: true  },
+      { id: 'alien',     label: 'Mega Brain',  emoji: '🧠', hasIntensity: true  },
+      { id: 'swirl',     label: 'Swirl',       emoji: '🌀', hasIntensity: true  },
+      { id: 'fire',      label: 'Fire Breath', emoji: '🔥', hasIntensity: true  },
+      { id: 'rainbow',   label: 'Rainbow FX',  emoji: '🌈', hasIntensity: true  },
+      { id: 'lasers',    label: 'Laser Eyes',  emoji: '⚡', hasIntensity: true  },
+      { id: 'hearts',    label: 'Brow Hearts', emoji: '💖', hasIntensity: false },
+      { id: 'chrome',    label: 'Chrome 3D',   emoji: '🪩', hasIntensity: true  },
+      { id: 'neonmesh',  label: 'Neon Mesh',   emoji: '🕸️', hasIntensity: true  },
+      { id: 'crown',     label: 'Crown',       emoji: '👑', hasIntensity: false },
+      { id: 'ears',      label: 'Animal Ears', emoji: '🐱', hasIntensity: false },
+      { id: 'shades',    label: 'Shades',      emoji: '😎', hasIntensity: false },
+      { id: 'mustache',  label: 'Hat & Stache',emoji: '🎩', hasIntensity: false },
+      { id: 'pixel',     label: 'Retro',       emoji: '👾', hasIntensity: true  }
+    ];
 
-    <!-- ============ RECENT APPS ============ -->
-    <div class="recents" id="recents" aria-label="Recent apps">
-      <div class="rstrip" id="rstrip"></div>
-      <p class="rempty" id="rempty">No recent apps</p>
-      <button type="button" class="rclear" id="rclear">Clear all</button>
-    </div>
-  </div>
+    const COLOR_FILTERS = [
+      { id: 'none',      label: 'Original',     emoji: '⚪' },
+      { id: 'warm',      label: 'Warm',         emoji: '☀️' },
+      { id: 'cool',      label: 'Cool',         emoji: '❄️' },
+      { id: 'bw',        label: 'B&W',          emoji: '🖤' },
+      { id: 'lightleak', label: 'Light Leak',   emoji: '🎞️' },
+      { id: 'dreamy',    label: 'Dreamy',       emoji: '💭' },
+      { id: 'prism',     label: 'Prism Light',  emoji: '🔮' },
+      { id: 'fisheye',   label: 'Fisheye',      emoji: '🐟' },
+      { id: 'vintagetv', label: 'Vintage TV',   emoji: '📺' },
+      { id: 'frosted',   label: 'Frosted',      emoji: '🪟' },
+      { id: 'duotone',   label: 'Duo Tone',     emoji: '🎨' }
+    ];
 
-  <!-- ============ NAVIGATION BAR ============ -->
-  <nav class="navbar" id="navbar" aria-label="Navigation">
-    <button type="button" id="navBack" title="Back"><svg viewBox="0 0 24 24"><path d="M16.5 4.5v15L6 12z"/></svg></button>
-    <button type="button" id="navHome" title="Home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg></button>
-    <button type="button" id="navRecents" title="Recent apps"><svg viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></svg></button>
-    <div class="pill" id="navPill" title="Tap: Home · Swipe up: recent apps · Swipe sideways: previous app"></div>
-  </nav>
-</div>
+    const VIRTUAL_BGS = [
+      { id: 'none',        label: 'None',        emoji: '🚫' },
+      { id: 'blur',        label: 'Blur',        emoji: '🌫️' },
+      { id: 'livingroom',  label: 'Living Room', emoji: '🛋️' },
+      { id: 'office',      label: 'Office',      emoji: '💼' },
+      { id: 'cafe',        label: 'Cafe',        emoji: '☕' },
+      { id: 'pebbles',     label: 'Pebbles',     emoji: '🪨' },
+      { id: 'foodie',      label: 'Foodie',      emoji: '🍕' },
+      { id: 'smoosh',      label: 'Smoosh',      emoji: '🫧' },
+      { id: 'beach',       label: 'Beach',       emoji: '🏖️' },
+      { id: 'sunset',      label: 'Sunset',      emoji: '🌅' },
+      { id: 'celebration', label: 'Celebration', emoji: '🎉' },
+      { id: 'forest',      label: 'Forest',      emoji: '🌲' },
+      { id: 'custom',      label: 'Upload',      emoji: '🖼️' }
+    ];
 
-<!-- Dialogs built into the page -->
-<div class="sheet" id="sheet" hidden>
-  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-grab"></div>
-    <h3 id="sheetTitle"></h3>
-    <div id="sheetBody"></div>
-    <div class="sheet-actions" id="sheetActions"></div>
-  </div>
-</div>
-<div class="popmenu" id="popmenu" hidden></div>
-<div class="toast" id="toast" hidden></div>
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.getElementById('outputCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const trackingBadge = document.getElementById('trackingBadge');
+    const permissionOverlay = document.getElementById('permissionOverlay');
+    const permissionMessage = document.getElementById('permissionMessage');
+    const retryCameraBtn = document.getElementById('retryCameraBtn');
+    const demoModeBtn = document.getElementById('demoModeBtn');
+    const flipCameraBtn = document.getElementById('flipCameraBtn');
+    const mirrorToggleBtn = document.getElementById('mirrorToggleBtn');
+    const micToggleBtn = document.getElementById('micToggleBtn');
+    const micOnIcon = document.getElementById('micOnIcon');
+    const micOffIcon = document.getElementById('micOffIcon');
+    const filterCarousel = document.getElementById('filterCarousel');
+    const tabArBtn = document.getElementById('tabArBtn');
+    const tabFilterBtn = document.getElementById('tabFilterBtn');
+    const tabBgBtn = document.getElementById('tabBgBtn');
+    const touchUpBtn = document.getElementById('touchUpBtn');
+    const lowLightBtn = document.getElementById('lowLightBtn');
+    const customBgInput = document.getElementById('customBgInput');
+    const intensityRow = document.getElementById('intensityRow');
+    const intensitySlider = document.getElementById('intensitySlider');
+    const intensityValue = document.getElementById('intensityValue');
+    const recordBtn = document.getElementById('recordBtn');
+    const recordInner = document.getElementById('recordInner');
+    const recTimerPill = document.getElementById('recTimerPill');
+    const recTimerText = document.getElementById('recTimerText');
+    const snapshotBtn = document.getElementById('snapshotBtn');
+    const downloadLastBtn = document.getElementById('downloadLastBtn');
+    const flashOverlay = document.getElementById('flashOverlay');
+    const toast = document.getElementById('toast');
 
-<script src="https://cdn.jsdelivr.net/npm/emmet-monaco-es@5.5.0/dist/emmet-monaco.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js" defer></script>
-<script src="phone.js" defer></script>
-<script src="app.js" defer></script>
-<script src="complete.js" defer></script>
-<script src="ai.js" defer></script>
-<script src="browser.js" defer></script>
-<script src="settings.js" defer></script>
-<script src="home.js" defer></script>
+    const procCanvas = document.createElement('canvas');
+    const procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+    const bgCanvas = document.createElement('canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = maskCanvas.getContext('2d');
+
+    let stream = null;
+    let facingMode = 'user';
+    let mirrorPreview = true;
+    let micEnabled = true;
+    let activeTab = 'ar';
+    let activeFilter = 'normal';
+    let activeColorFilter = 'none';
+    let activeBg = 'none';
+    let customBgImg = null;
+    let touchUpEnabled = false;
+    let lowLightEnabled = false;
+    let intensity = 0.95;
+    let demoMode = false;
+
+    let faceLandmarker = null;
+    let imageSegmenter = null;
+    let lastVideoTime = -1;
+    let latestLandmarks = null;
+    let smoothedLandmarks = null;
+    let latestBlendshapes = {};
+    let trackingMode = 'fallback';
+    let fxParticles = [];
+    let latestSegMaskCanvas = document.createElement('canvas');
+    let latestSegMaskCtx = latestSegMaskCanvas.getContext('2d');
+    let hasSegMask = false;
+    let recordStartTime = 0;
+    let recordTimerInterval = null;
+    let lastRecordingUrl = null;
+    let lastRecordingExt = 'webm';
+    let toastTimeout = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let smoothedYaw = 0;
+    let smoothedPitch = 0;
+    let smoothedRoll = 0;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function renderFilterCarousel() {
+      filterCarousel.innerHTML = '';
+      const list = activeTab === 'ar' ? AR_FILTERS : activeTab === 'filters' ? COLOR_FILTERS : VIRTUAL_BGS;
+      list.forEach((f) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.filterId = f.id;
+        btn.className = 'snap-center shrink-0 flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-2xl border transition-all active:scale-95';
+        btn.innerHTML = `
+          <span class="text-xl leading-none">${f.emoji}</span>
+          <span class="text-[11px] font-medium whitespace-nowrap">${f.label}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (activeTab === 'ar') {
+            selectFilter(f.id);
+          } else if (activeTab === 'filters') {
+            activeColorFilter = f.id;
+            updateFilterUI();
+          } else {
+            if (f.id === 'custom') {
+              customBgInput.click();
+              return;
+            }
+            activeBg = f.id;
+            updateFilterUI();
+          }
+        });
+        filterCarousel.appendChild(btn);
+      });
+      updateFilterUI();
+    }
+
+    function selectFilter(id) {
+      activeFilter = id;
+      updateFilterUI();
+    }
+
+    function updateFilterUI() {
+      const fObj = AR_FILTERS.find((x) => x.id === activeFilter);
+      const showSlider = activeTab === 'filters'
+        ? activeColorFilter !== 'none'
+        : activeTab === 'bg'
+          ? activeBg === 'blur'
+          : Boolean(fObj && fObj.hasIntensity);
+
+      if (showSlider) {
+        intensityRow.classList.remove('opacity-30', 'pointer-events-none');
+      } else {
+        intensityRow.classList.add('opacity-30', 'pointer-events-none');
+      }
+
+      const currentId = activeTab === 'ar' ? activeFilter : activeTab === 'filters' ? activeColorFilter : activeBg;
+      [...filterCarousel.children].forEach((btn) => {
+        const isActive = btn.dataset.filterId === currentId;
+        if (isActive) {
+          btn.classList.add('bg-blue-50', 'border-blue-500', 'text-blue-700', 'shadow-sm');
+          btn.classList.remove('bg-slate-50', 'border-slate-200', 'text-slate-600');
+        } else {
+          btn.classList.remove('bg-blue-50', 'border-blue-500', 'text-blue-700', 'shadow-sm');
+          btn.classList.add('bg-slate-50', 'border-slate-200', 'text-slate-600');
+        }
+      });
+
+      const tabs = [
+        [tabArBtn, 'ar'],
+        [tabFilterBtn, 'filters'],
+        [tabBgBtn, 'bg']
+      ];
+      tabs.forEach(([el, key]) => {
+        if (activeTab === key) {
+          el.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+          el.classList.remove('text-slate-500');
+        } else {
+          el.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+          el.classList.add('text-slate-500');
+        }
+      });
+    }
+
+    async function initFaceTracker() {
+      try {
+        trackingBadge.textContent = 'Loading AI...';
+        const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+        const { FaceLandmarker, ImageSegmenter, FilesetResolver } = vision;
+        const filesetResolver = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+        faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+            delegate: 'GPU'
+          },
+          outputFaceBlendshapes: true,
+          runningMode: 'VIDEO',
+          numFaces: 1,
+          minFaceDetectionConfidence: 0.5,
+          minTrackingConfidence: 0.5
+        });
+        try {
+          imageSegmenter = await ImageSegmenter.createFromOptions(filesetResolver, {
+            baseOptions: {
+              modelAssetPath:
+                'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+              delegate: 'GPU'
+            },
+            runningMode: 'VIDEO',
+            outputCategoryMask: true
+          });
+        } catch (segErr) {
+          console.warn('Segmenter optional fallback active:', segErr);
+        }
+        trackingMode = 'mediapipe';
+        trackingBadge.textContent = '3D Track';
+        trackingBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600';
+      } catch (err) {
+        console.warn('MediaPipe unavailable, using fast local fallback:', err);
+        trackingMode = 'fallback';
+        trackingBadge.textContent = 'Fast Mode';
+        trackingBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+      }
+    }
+
+    async function startCamera() {
+      try {
+        demoMode = false;
+        permissionOverlay.classList.add('hidden');
+        if (stream) {
+          stream.getTracks().forEach((t) => t.stop());
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Camera API not available in this context.');
+        }
+        const constraints = {
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: micEnabled
+        };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        await video.play();
+        resizeCanvas();
+      } catch (err) {
+        console.warn('Camera unavailable:', err.name || err.message);
+        permissionOverlay.classList.remove('hidden');
+        const isDenied =
+          err.name === 'NotAllowedError' ||
+          err.name === 'PermissionDeniedError' ||
+          String(err.message || '').toLowerCase().includes('permission');
+        permissionMessage.textContent = isDenied
+          ? 'Camera access was blocked or denied (common inside embedded previews). Allow it in your browser settings, open the file directly over HTTPS/localhost, or try Demo Mode below.'
+          : 'Could not access your camera. Make sure no other app is using it, or try Demo Mode below.';
+      }
+    }
+
+    function drawDemoFace(targetCtx, w, h) {
+      const t = performance.now() * 0.001;
+      const cx = w * 0.5 + Math.sin(t * 0.9) * (w * 0.02);
+      const cy = h * 0.46 + Math.cos(t * 1.1) * (h * 0.015);
+      const base = Math.min(w, h);
+
+      const bg = targetCtx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#F1F5F9');
+      bg.addColorStop(1, '#E2E8F0');
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, w, h);
+
+      targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      targetCtx.lineWidth = Math.max(1, base * 0.002);
+      const step = base * 0.08;
+      for (let x = 0; x < w; x += step) {
+        targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, h); targetCtx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); targetCtx.stroke();
+      }
+
+      targetCtx.fillStyle = '#334155';
+      targetCtx.beginPath();
+      targetCtx.ellipse(cx, cy + base * 0.36, base * 0.28, base * 0.16, 0, Math.PI, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#FCD5B5';
+      targetCtx.beginPath();
+      targetCtx.ellipse(cx, cy, base * 0.18, base * 0.23, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#1E293B';
+      targetCtx.beginPath();
+      targetCtx.ellipse(cx, cy - base * 0.14, base * 0.185, base * 0.11, 0, Math.PI, Math.PI * 2);
+      targetCtx.fill();
+
+      const blink = Math.sin(t * 2.2) > 0.96 ? 0.15 : 1;
+      const eyeOffset = base * 0.075;
+      const eyeY = cy - base * 0.04;
+      [-1, 1].forEach((side) => {
+        targetCtx.fillStyle = '#FFFFFF';
+        targetCtx.beginPath();
+        targetCtx.ellipse(cx + side * eyeOffset, eyeY, base * 0.032, base * 0.022 * blink, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (blink > 0.5) {
+          targetCtx.fillStyle = '#0F172A';
+          targetCtx.beginPath();
+          targetCtx.arc(cx + side * eyeOffset, eyeY, base * 0.013, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      });
+
+      targetCtx.strokeStyle = '#E0A882';
+      targetCtx.lineWidth = Math.max(2, base * 0.006);
+      targetCtx.lineCap = 'round';
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx, cy - base * 0.02);
+      targetCtx.lineTo(cx - base * 0.012, cy + base * 0.035);
+      targetCtx.lineTo(cx + base * 0.01, cy + base * 0.038);
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = '#B91C1C';
+      targetCtx.lineWidth = Math.max(3, base * 0.01);
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy + base * 0.065, base * 0.065, 0.2 * Math.PI, 0.8 * Math.PI);
+      targetCtx.stroke();
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawCoverFrame(targetCtx, targetW, targetH) {
+      if (demoMode) {
+        drawDemoFace(targetCtx, targetW, targetH);
+        return;
+      }
+      if (video.videoWidth === 0 || video.videoHeight === 0) return;
+      const vidAspect = video.videoWidth / video.videoHeight;
+      const canAspect = targetW / targetH;
+      let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
+
+      if (vidAspect > canAspect) {
+        sw = video.videoHeight * canAspect;
+        sx = (video.videoWidth - sw) / 2;
+      } else {
+        sh = video.videoWidth / canAspect;
+        sy = (video.videoHeight - sh) / 2;
+      }
+
+      targetCtx.save();
+      if (mirrorPreview && facingMode === 'user') {
+        targetCtx.translate(targetW, 0);
+        targetCtx.scale(-1, 1);
+      }
+      targetCtx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      targetCtx.restore();
+    }
+
+    function mapLandmark(lm, targetW, targetH) {
+      const vidAspect = video.videoWidth / video.videoHeight;
+      const canAspect = targetW / targetH;
+      let x = lm.x;
+      let y = lm.y;
+
+      if (vidAspect > canAspect) {
+        const scale = vidAspect / canAspect;
+        x = (x - 0.5) * scale + 0.5;
+      } else {
+        const scale = canAspect / vidAspect;
+        y = (y - 0.5) * scale + 0.5;
+      }
+
+      if (mirrorPreview && facingMode === 'user') {
+        x = 1 - x;
+      }
+      return { x: x * targetW, y: y * targetH };
+    }
+
+    function getFaceAnchors(w, h) {
+      const lmSource = smoothedLandmarks || latestLandmarks;
+      if (lmSource && lmSource.length > 400) {
+        const lm = lmSource;
+        const leftEye = mapLandmark(lm[468] || lm[33], w, h);
+        const rightEye = mapLandmark(lm[473] || lm[263], w, h);
+        const noseTip = mapLandmark(lm[1], w, h);
+        const leftCheek = mapLandmark(lm[234], w, h);
+        const rightCheek = mapLandmark(lm[454], w, h);
+        const mouthLeft = mapLandmark(lm[61], w, h);
+        const mouthRight = mapLandmark(lm[291], w, h);
+        const upperLip = mapLandmark(lm[13], w, h);
+        const lowerLip = mapLandmark(lm[14], w, h);
+        const mouthCenter = {
+          x: (mouthLeft.x + mouthRight.x) / 2,
+          y: (mouthLeft.y + mouthRight.y) / 2
+        };
+        const forehead = mapLandmark(lm[10], w, h);
+        const chin = mapLandmark(lm[152], w, h);
+        const jawLeft = mapLandmark(lm[172], w, h);
+        const jawRight = mapLandmark(lm[397], w, h);
+        const eyeDist = Math.hypot(rightEye.x - leftEye.x, rightEye.y - leftEye.y);
+        const angle = Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x);
+        const yaw = Math.max(-1, Math.min(1, ((noseTip.x - (leftCheek.x + rightCheek.x) * 0.5) / Math.max(1, eyeDist)) * 1.8));
+        return {
+          leftEye,
+          rightEye,
+          noseTip,
+          leftCheek,
+          rightCheek,
+          jawLeft,
+          jawRight,
+          upperLip,
+          lowerLip,
+          mouthCenter,
+          mouthWidth: Math.hypot(mouthRight.x - mouthLeft.x, mouthRight.y - mouthLeft.y),
+          forehead,
+          chin,
+          center: noseTip,
+          faceRadius: Math.max(eyeDist * 1.9, Math.hypot(chin.x - forehead.x, chin.y - forehead.y) * 0.55),
+          eyeDist,
+          angle,
+          yaw
+        };
+      }
+      const cx = w * 0.5;
+      const cy = h * 0.45;
+      const base = Math.min(w, h);
+      const eyeDist = base * 0.16;
+      return {
+        leftEye: { x: cx - eyeDist * 0.5, y: cy - base * 0.05 },
+        rightEye: { x: cx + eyeDist * 0.5, y: cy - base * 0.05 },
+        noseTip: { x: cx, y: cy + base * 0.02 },
+        leftCheek: { x: cx - eyeDist * 0.85, y: cy + base * 0.05 },
+        rightCheek: { x: cx + eyeDist * 0.85, y: cy + base * 0.05 },
+        jawLeft: { x: cx - eyeDist * 0.72, y: cy + base * 0.14 },
+        jawRight: { x: cx + eyeDist * 0.72, y: cy + base * 0.14 },
+        upperLip: { x: cx, y: cy + base * 0.1 },
+        lowerLip: { x: cx, y: cy + base * 0.13 },
+        mouthCenter: { x: cx, y: cy + base * 0.12 },
+        mouthWidth: base * 0.15,
+        forehead: { x: cx, y: cy - base * 0.2 },
+        chin: { x: cx, y: cy + base * 0.23 },
+        center: { x: cx, y: cy },
+        faceRadius: base * 0.28,
+        eyeDist,
+        angle: 0,
+        yaw: 0
+      };
+    }
+
+    // Velocity-aware EMA smoother to lock props & beards to the face without jitter
+    function smoothLandmarks(raw) {
+      if (!raw || raw.length === 0) {
+        smoothedLandmarks = null;
+        return;
+      }
+      if (!smoothedLandmarks || smoothedLandmarks.length !== raw.length) {
+        smoothedLandmarks = raw.map((p) => ({ x: p.x, y: p.y, z: p.z || 0 }));
+        return;
+      }
+      for (let i = 0; i < raw.length; i++) {
+        const prev = smoothedLandmarks[i];
+        const curr = raw[i];
+        const dist = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        // Move fast when user turns quickly, stay silky-smooth when still
+        const alpha = dist > 0.02 ? 0.72 : 0.35;
+        prev.x += (curr.x - prev.x) * alpha;
+        prev.y += (curr.y - prev.y) * alpha;
+        prev.z += ((curr.z || 0) - prev.z) * alpha;
+      }
+    }
+
+    // Fast Canvas2D pixel-warp helpers (restored so warps never stall or go missing)
+    function samplePixel(src, w, h, x, y, out) {
+      const ix = Math.max(0, Math.min(w - 1, Math.round(x)));
+      const iy = Math.max(0, Math.min(h - 1, Math.round(y)));
+      const idx = (iy * w + ix) * 4;
+      out[0] = src[idx];
+      out[1] = src[idx + 1];
+      out[2] = src[idx + 2];
+      out[3] = src[idx + 3];
+    }
+
+    function applyRadialWarp(src, dst, w, h, cx, cy, radius, amount) {
+      const r2 = radius * radius;
+      const minX = Math.max(0, Math.floor(cx - radius));
+      const maxX = Math.min(w - 1, Math.ceil(cx + radius));
+      const minY = Math.max(0, Math.floor(cy - radius));
+      const maxY = Math.min(h - 1, Math.ceil(cy + radius));
+      const px = [0, 0, 0, 255];
+
+      for (let y = minY; y <= maxY; y++) {
+        const dy = y - cy;
+        for (let x = minX; x <= maxX; x++) {
+          const dx = x - cx;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= r2) continue;
+          const d = Math.sqrt(d2) / radius;
+          const falloff = Math.pow(1 - d, 1.65);
+          const factor = amount >= 0
+            ? 1 / (1 + amount * 0.72 * falloff)
+            : 1 + Math.min(0.68, -amount * 0.55) * falloff;
+          const sx = cx + dx * factor;
+          const sy = cy + dy * factor;
+          samplePixel(src, w, h, sx, sy, px);
+          const o = (y * w + x) * 4;
+          dst[o] = px[0];
+          dst[o + 1] = px[1];
+          dst[o + 2] = px[2];
+          dst[o + 3] = px[3];
+        }
+      }
+    }
+
+    function applyWideStretch(src, dst, w, h, cx, cy, rx, ry, amount) {
+      const minX = Math.max(0, Math.floor(cx - rx));
+      const maxX = Math.min(w - 1, Math.ceil(cx + rx));
+      const minY = Math.max(0, Math.floor(cy - ry));
+      const maxY = Math.min(h - 1, Math.ceil(cy + ry));
+      const px = [0, 0, 0, 255];
+
+      for (let y = minY; y <= maxY; y++) {
+        const ny = (y - cy) / ry;
+        for (let x = minX; x <= maxX; x++) {
+          const nx = (x - cx) / rx;
+          const dist2 = nx * nx + ny * ny;
+          if (dist2 >= 1) continue;
+          const falloff = 1 - dist2;
+          const sx = x - nx * rx * 0.34 * amount * falloff;
+          const sy = y;
+          samplePixel(src, w, h, sx, sy, px);
+          const o = (y * w + x) * 4;
+          dst[o] = px[0];
+          dst[o + 1] = px[1];
+          dst[o + 2] = px[2];
+          dst[o + 3] = px[3];
+        }
+      }
+    }
+
+    function applyVerticalStretch(src, dst, w, h, cx, cy, rx, ry, amount) {
+      const minX = Math.max(0, Math.floor(cx - rx));
+      const maxX = Math.min(w - 1, Math.ceil(cx + rx));
+      const minY = Math.max(0, Math.floor(cy - ry));
+      const maxY = Math.min(h - 1, Math.ceil(cy + ry));
+      const px = [0, 0, 0, 255];
+
+      for (let y = minY; y <= maxY; y++) {
+        const ny = (y - cy) / ry;
+        for (let x = minX; x <= maxX; x++) {
+          const nx = (x - cx) / rx;
+          const dist2 = nx * nx + ny * ny;
+          if (dist2 >= 1) continue;
+          const falloff = 1 - dist2;
+          const sx = x;
+          const sy = y - ny * ry * 0.42 * amount * falloff;
+          samplePixel(src, w, h, sx, sy, px);
+          const o = (y * w + x) * 4;
+          dst[o] = px[0];
+          dst[o + 1] = px[1];
+          dst[o + 2] = px[2];
+          dst[o + 3] = px[3];
+        }
+      }
+    }
+
+    function applySwirlWarp(src, dst, w, h, cx, cy, radius, amount) {
+      const r2 = radius * radius;
+      const minX = Math.max(0, Math.floor(cx - radius));
+      const maxX = Math.min(w - 1, Math.ceil(cx + radius));
+      const minY = Math.max(0, Math.floor(cy - radius));
+      const maxY = Math.min(h - 1, Math.ceil(cy + radius));
+      const px = [0, 0, 0, 255];
+
+      for (let y = minY; y <= maxY; y++) {
+        const dy = y - cy;
+        for (let x = minX; x <= maxX; x++) {
+          const dx = x - cx;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= r2) continue;
+          const falloff = Math.pow(1 - Math.sqrt(d2) / radius, 1.5);
+          const theta = amount * 2.4 * falloff;
+          const cos = Math.cos(theta);
+          const sin = Math.sin(theta);
+          const sx = cx + dx * cos - dy * sin;
+          const sy = cy + dx * sin + dy * cos;
+          samplePixel(src, w, h, sx, sy, px);
+          const o = (y * w + x) * 4;
+          dst[o] = px[0];
+          dst[o + 1] = px[1];
+          dst[o + 2] = px[2];
+          dst[o + 3] = px[3];
+        }
+      }
+    }
+
+    function drawShades(targetCtx, anchors) {
+      const cx = (anchors.leftEye.x + anchors.rightEye.x) * 0.5;
+      const cy = (anchors.leftEye.y + anchors.rightEye.y) * 0.5;
+      const w = anchors.eyeDist * 2.35;
+      const h = anchors.eyeDist * 0.62;
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+      targetCtx.rotate(anchors.angle);
+      targetCtx.scale(1 - Math.abs(anchors.yaw) * 0.14, 1);
+      targetCtx.fillStyle = '#0F172A';
+      targetCtx.strokeStyle = '#E2E8F0';
+      targetCtx.lineWidth = Math.max(2, w * 0.02);
+      targetCtx.beginPath();
+      targetCtx.roundRect(-w * 0.48, -h * 0.5, w * 0.43, h, 10);
+      targetCtx.roundRect(w * 0.05, -h * 0.5, w * 0.43, h, 10);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillRect(-w * 0.08, -h * 0.25, w * 0.16, h * 0.18);
+      targetCtx.restore();
+    }
+
+    function drawLaserEyes(targetCtx, anchors, power) {
+      const len = Math.max(targetCtx.canvas.width, targetCtx.canvas.height) * 0.9;
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'lighter';
+      [anchors.leftEye, anchors.rightEye].forEach((eye) => {
+        const grad = targetCtx.createLinearGradient(eye.x, eye.y, eye.x + Math.sin(anchors.angle) * len, eye.y + Math.cos(anchors.angle) * len);
+        grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+        grad.addColorStop(0.2, `rgba(239,68,68,${0.85 * power})`);
+        grad.addColorStop(1, 'rgba(239,68,68,0)');
+        targetCtx.strokeStyle = grad;
+        targetCtx.lineWidth = Math.max(8, anchors.eyeDist * 0.18 * power);
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath();
+        targetCtx.moveTo(eye.x, eye.y);
+        targetCtx.lineTo(eye.x + Math.sin(anchors.angle) * len, eye.y + Math.cos(anchors.angle) * len);
+        targetCtx.stroke();
+      });
+      targetCtx.restore();
+    }
+
+    // Realistic jawline-tracked 3D beard (right-side up, anchored to jaw & mouth with talking stretch)
+    function drawRealisticBeard(targetCtx, anchors, style, power) {
+      const jawOpen = latestBlendshapes.jawOpen ?? 0;
+      const stretch = 1 + jawOpen * 0.45 + (power - 0.9) * 0.22;
+      const yaw = anchors.yaw || 0;
+      smoothedYaw += (yaw - smoothedYaw) * 0.35;
+
+      const cx = (anchors.jawLeft.x + anchors.jawRight.x) * 0.5 + smoothedYaw * anchors.eyeDist * 0.22;
+      const cy = anchors.mouthCenter.y;
+      const w = anchors.eyeDist * (style === 'bigstache' ? 1.38 : 2.15);
+      const drop = anchors.eyeDist * (style === 'longbeard' ? 1.85 : 0.98) * stretch;
+
+      targetCtx.save();
+
+      if (style === 'fullbeard' || style === 'longbeard') {
+        targetCtx.translate(cx, cy);
+        targetCtx.rotate(anchors.angle);
+        targetCtx.scale(1 - Math.abs(smoothedYaw) * 0.14, 1);
+
+        // Soft shadow under chin for 3D depth
+        targetCtx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        targetCtx.shadowBlur = 14;
+        targetCtx.shadowOffsetY = 6;
+
+        const grad = targetCtx.createLinearGradient(0, -anchors.eyeDist * 0.42, 0, drop);
+        grad.addColorStop(0, 'rgba(38, 28, 22, 0.86)');
+        grad.addColorStop(0.45, 'rgba(22, 16, 13, 0.96)');
+        grad.addColorStop(1, 'rgba(12, 9, 8, 0.98)');
+        targetCtx.fillStyle = grad;
+
+        // Clean right-side-up beard silhouette: starts at sideburns, curves down to chin, leaves mouth opening clear
+        targetCtx.beginPath();
+        targetCtx.moveTo(-w * 0.48, -anchors.eyeDist * 0.48);
+        targetCtx.bezierCurveTo(-w * 0.54, drop * 0.32, -w * (style === 'longbeard' ? 0.36 : 0.44), drop * 0.78, 0, drop * (style === 'longbeard' ? 1.12 : 0.98));
+        targetCtx.bezierCurveTo(w * (style === 'longbeard' ? 0.36 : 0.44), drop * 0.78, w * 0.54, drop * 0.32, w * 0.48, -anchors.eyeDist * 0.48);
+        // Sideburn / cheek inner edge up to mouth corners
+        targetCtx.lineTo(w * 0.33, -anchors.eyeDist * 0.18);
+        targetCtx.quadraticCurveTo(w * 0.24, anchors.eyeDist * 0.04, 0, anchors.eyeDist * 0.08);
+        targetCtx.quadraticCurveTo(-w * 0.24, anchors.eyeDist * 0.04, -w * 0.33, -anchors.eyeDist * 0.18);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        targetCtx.shadowColor = 'transparent';
+
+        // Layered hair strands following the chin contour
+        targetCtx.strokeStyle = 'rgba(92, 72, 58, 0.42)';
+        targetCtx.lineWidth = Math.max(1, anchors.eyeDist * 0.014);
+        const strandCount = style === 'longbeard' ? 38 : 24;
+        for (let i = 0; i < strandCount; i++) {
+          const t = (i / (strandCount - 1)) * 2 - 1;
+          const x0 = t * w * 0.34;
+          const y0 = anchors.eyeDist * 0.05 + Math.abs(t) * anchors.eyeDist * 0.12;
+          const x1 = t * w * 0.26 + Math.sin(i * 1.9) * 3;
+          const y1 = drop * (0.72 + (1 - Math.abs(t)) * 0.24);
+          targetCtx.beginPath();
+          targetCtx.moveTo(x0, y0);
+          targetCtx.quadraticCurveTo((x0 + x1) * 0.5 + t * 6, (y0 + y1) * 0.5, x1, y1);
+          targetCtx.stroke();
+        }
+        targetCtx.restore();
+      }
+
+      // Anchor mustache right under nose (never inverted)
+      const mx = (anchors.noseTip.x + anchors.upperLip.x) * 0.5;
+      const my = (anchors.noseTip.y + anchors.upperLip.y) * 0.5;
+      const mw = anchors.eyeDist * (style === 'bigstache' ? 1.48 : 1.16);
+      targetCtx.save();
+      targetCtx.translate(mx, my);
+      targetCtx.rotate(anchors.angle);
+      targetCtx.fillStyle = '#18120F';
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -mw * 0.06);
+      targetCtx.bezierCurveTo(-mw * 0.25, -mw * 0.22, -mw * 0.48, -mw * 0.02, -mw * 0.56, mw * 0.15);
+      targetCtx.bezierCurveTo(-mw * 0.34, mw * 0.16, -mw * 0.12, mw * 0.06, 0, mw * 0.03);
+      targetCtx.bezierCurveTo(mw * 0.12, mw * 0.06, mw * 0.34, mw * 0.16, mw * 0.56, mw * 0.15);
+      targetCtx.bezierCurveTo(mw * 0.48, -mw * 0.02, mw * 0.25, -mw * 0.22, 0, -mw * 0.06);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    function drawMustacheAndHat(targetCtx, anchors) {
+      const mx = (anchors.noseTip.x + anchors.mouthCenter.x) / 2;
+      const my = (anchors.noseTip.y + anchors.mouthCenter.y) / 2;
+      const mw = anchors.eyeDist * 1.15;
+
+      targetCtx.save();
+      targetCtx.translate(mx, my);
+      targetCtx.rotate(anchors.angle);
+      targetCtx.fillStyle = '#1E293B';
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -mw * 0.08);
+      targetCtx.bezierCurveTo(-mw * 0.22, -mw * 0.22, -mw * 0.45, -mw * 0.02, -mw * 0.55, mw * 0.1);
+      targetCtx.bezierCurveTo(-mw * 0.35, mw * 0.16, -mw * 0.12, mw * 0.06, 0, mw * 0.03);
+      targetCtx.bezierCurveTo(mw * 0.12, mw * 0.06, mw * 0.35, mw * 0.16, mw * 0.55, mw * 0.1);
+      targetCtx.bezierCurveTo(mw * 0.45, -mw * 0.02, mw * 0.22, -mw * 0.22, 0, -mw * 0.08);
+      targetCtx.fill();
+      targetCtx.restore();
+
+      const hx = anchors.forehead.x;
+      const hy = anchors.forehead.y - anchors.eyeDist * 0.45;
+      const hw = anchors.eyeDist * 1.9;
+      const hh = hw * 0.7;
+
+      targetCtx.save();
+      targetCtx.translate(hx, hy);
+      targetCtx.rotate(anchors.angle);
+
+      targetCtx.fillStyle = '#0F172A';
+      targetCtx.beginPath();
+      targetCtx.roundRect(-hw * 0.65, -hh * 0.12, hw * 1.3, hh * 0.18, 999);
+      targetCtx.fill();
+
+      targetCtx.beginPath();
+      targetCtx.roundRect(-hw * 0.42, -hh * 0.92, hw * 0.84, hh * 0.85, [14, 14, 4, 4]);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#2563EB';
+      targetCtx.fillRect(-hw * 0.42, -hh * 0.28, hw * 0.84, hh * 0.15);
+
+      targetCtx.restore();
+    }
+
+    function drawCrown(targetCtx, anchors) {
+      const hx = anchors.forehead.x;
+      const hy = anchors.forehead.y - anchors.eyeDist * 0.42;
+      const w = anchors.eyeDist * 1.6;
+      const h = w * 0.58;
+      targetCtx.save();
+      targetCtx.translate(hx, hy);
+      targetCtx.rotate(anchors.angle);
+      targetCtx.fillStyle = '#F59E0B';
+      targetCtx.strokeStyle = '#B45309';
+      targetCtx.lineWidth = Math.max(2, w * 0.025);
+      targetCtx.beginPath();
+      targetCtx.moveTo(-w * 0.5, 0);
+      targetCtx.lineTo(-w * 0.46, -h * 0.72);
+      targetCtx.lineTo(-w * 0.2, -h * 0.3);
+      targetCtx.lineTo(0, -h * 0.95);
+      targetCtx.lineTo(w * 0.2, -h * 0.3);
+      targetCtx.lineTo(w * 0.46, -h * 0.72);
+      targetCtx.lineTo(w * 0.5, 0);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
+      [-0.25, 0, 0.25].forEach((ox, i) => {
+        targetCtx.fillStyle = i === 1 ? '#EF4444' : '#3B82F6';
+        targetCtx.beginPath();
+        targetCtx.arc(w * ox, -h * 0.16, w * 0.045, 0, Math.PI * 2);
+        targetCtx.fill();
+      });
+      targetCtx.restore();
+    }
+
+    function drawAnimalEars(targetCtx, anchors) {
+      const hx = anchors.forehead.x;
+      const hy = anchors.forehead.y - anchors.eyeDist * 0.35;
+      const s = anchors.eyeDist * 0.65;
+      targetCtx.save();
+      targetCtx.translate(hx, hy);
+      targetCtx.rotate(anchors.angle);
+      [-1, 1].forEach((side) => {
+        targetCtx.save();
+        targetCtx.translate(side * s * 0.95, 0);
+        targetCtx.rotate(side * 0.22);
+        targetCtx.fillStyle = '#1E293B';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-s * 0.55, s * 0.2);
+        targetCtx.lineTo(0, -s * 1.05);
+        targetCtx.lineTo(s * 0.55, s * 0.2);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = '#F9A8D4';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-s * 0.3, s * 0.08);
+        targetCtx.lineTo(0, -s * 0.68);
+        targetCtx.lineTo(s * 0.3, s * 0.08);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.restore();
+      });
+      targetCtx.restore();
+    }
+
+    function drawFaceShader(targetCtx, anchors, type, power) {
+      const cx = anchors.center.x;
+      const cy = anchors.center.y;
+      const rx = anchors.faceRadius * 0.72;
+      const ry = anchors.faceRadius * 0.92;
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+      targetCtx.rotate(anchors.angle);
+      if (type === 'chrome') {
+        const grad = targetCtx.createLinearGradient(-rx, -ry, rx, ry);
+        grad.addColorStop(0, 'rgba(226,232,240,0.82)');
+        grad.addColorStop(0.28, 'rgba(71,85,105,0.65)');
+        grad.addColorStop(0.5, 'rgba(255,255,255,0.92)');
+        grad.addColorStop(0.75, 'rgba(100,116,139,0.72)');
+        grad.addColorStop(1, 'rgba(241,245,249,0.8)');
+        targetCtx.globalCompositeOperation = 'hard-light';
+        targetCtx.globalAlpha = Math.min(0.95, 0.45 + power * 0.4);
+        targetCtx.fillStyle = grad;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (type === 'neonmesh') {
+        targetCtx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+        targetCtx.lineWidth = Math.max(1.2, rx * 0.015);
+        targetCtx.shadowColor = '#06B6D4';
+        targetCtx.shadowBlur = 10;
+        for (let i = -3; i <= 3; i++) {
+          targetCtx.beginPath();
+          targetCtx.ellipse(0, 0, rx * (Math.abs(i) / 3.4 + 0.12), ry, 0, 0, Math.PI * 2);
+          targetCtx.stroke();
+        }
+        for (let j = -3; j <= 3; j++) {
+          const yy = (j / 4) * ry;
+          const halfW = Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry))) * rx;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-halfW, yy);
+          targetCtx.lineTo(halfW, yy);
+          targetCtx.stroke();
+        }
+      }
+      targetCtx.restore();
+    }
+
+    function drawExpressionFX(targetCtx, anchors, type) {
+      const jawOpen = latestBlendshapes.jawOpen ?? 0;
+      const browUp = Math.max(latestBlendshapes.browInnerUp ?? 0, latestBlendshapes.browOuterUpLeft ?? 0);
+      const t = performance.now() * 0.004;
+
+      if (type === 'fire' && (jawOpen > 0.25 || demoMode || trackingMode === 'fallback')) {
+        const s = Math.max(0.6, demoMode ? 0.9 + Math.sin(t) * 0.2 : jawOpen * 1.6);
+        for (let i = 0; i < 6; i++) {
+          fxParticles.push({
+            x: anchors.mouthCenter.x + (Math.random() - 0.5) * anchors.mouthWidth * 0.5,
+            y: anchors.mouthCenter.y,
+            vx: (Math.random() - 0.5) * 3.5,
+            vy: 3 + Math.random() * 5 * s,
+            r: (10 + Math.random() * 14) * s,
+            life: 1,
+            color: i % 2 === 0 ? '#F97316' : '#FACC15'
+          });
+        }
+      } else if (type === 'rainbow' && (jawOpen > 0.22 || demoMode || trackingMode === 'fallback')) {
+        const colors = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7'];
+        const bw = anchors.mouthWidth * 0.95;
+        const bh = Math.max(120, targetCtx.canvas.height * 0.45);
+        targetCtx.save();
+        targetCtx.globalAlpha = 0.85;
+        colors.forEach((c, idx) => {
+          targetCtx.fillStyle = c;
+          const sw = bw / colors.length;
+          targetCtx.fillRect(anchors.mouthCenter.x - bw / 2 + idx * sw, anchors.mouthCenter.y, sw + 1, bh);
+        });
+        targetCtx.restore();
+      } else if (type === 'hearts' && (browUp > 0.2 || demoMode || trackingMode === 'fallback')) {
+        targetCtx.save();
+        targetCtx.font = `${Math.round(anchors.eyeDist * 0.35)}px sans-serif`;
+        for (let i = 0; i < 5; i++) {
+          const hx = anchors.center.x + Math.sin(t + i * 1.3) * anchors.faceRadius * 0.85;
+          const hy = anchors.forehead.y - ((t * 45 + i * 40) % 160);
+          targetCtx.fillText('💖', hx, hy);
+        }
+        targetCtx.restore();
+      }
+
+      if (fxParticles.length > 0) {
+        fxParticles = fxParticles.filter((p) => p.life > 0.05);
+        fxParticles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.05;
+          targetCtx.save();
+          targetCtx.globalAlpha = p.life;
+          targetCtx.fillStyle = p.color;
+          targetCtx.beginPath();
+          targetCtx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+        });
+      }
+    }
+
+    function drawProceduralBg(targetCtx, w, h, bgId) {
+      if (bgId === 'custom' && customBgImg) {
+        const imgAspect = customBgImg.width / customBgImg.height;
+        const canAspect = w / h;
+        let sx = 0, sy = 0, sw = customBgImg.width, sh = customBgImg.height;
+        if (imgAspect > canAspect) { sw = customBgImg.height * canAspect; sx = (customBgImg.width - sw) / 2; }
+        else { sh = customBgImg.width / canAspect; sy = (customBgImg.height - sh) / 2; }
+        targetCtx.drawImage(customBgImg, sx, sy, sw, sh, 0, 0, w, h);
+        return;
+      }
+      if (bgId === 'blur') {
+        targetCtx.save();
+        targetCtx.filter = `blur(${Math.round(8 + intensity * 14)}px)`;
+        drawCoverFrame(targetCtx, w, h);
+        targetCtx.restore();
+        return;
+      }
+      const palettes = {
+        livingroom: ['#FEF3C7', '#D6D3D1', '#78716C'],
+        office: ['#E0F2FE', '#CBD5E1', '#64748B'],
+        cafe: ['#451A03', '#78350F', '#D97706'],
+        pebbles: ['#94A3B8', '#64748B', '#334155'],
+        foodie: ['#FFF7ED', '#FED7AA', '#F97316'],
+        smoosh: ['#FCE7F3', '#DDD6FE', '#BFDBFE'],
+        beach: ['#38BDF8', '#FEF08A', '#0284C7'],
+        sunset: ['#312E81', '#EC4899', '#FB923C'],
+        celebration: ['#1E1B4B', '#7C3AED', '#F472B6'],
+        forest: ['#064E3B', '#059669', '#6EE7B7']
+      };
+      const cols = palettes[bgId] || ['#E2E8F0', '#CBD5E1', '#94A3B8'];
+      const g = targetCtx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, cols[0]);
+      g.addColorStop(0.55, cols[1]);
+      g.addColorStop(1, cols[2]);
+      targetCtx.fillStyle = g;
+      targetCtx.fillRect(0, 0, w, h);
+
+      targetCtx.save();
+      targetCtx.globalAlpha = 0.22;
+      for (let i = 0; i < 12; i++) {
+        const rx = ((i * 97) % 100) / 100 * w;
+        const ry = ((i * 53) % 100) / 100 * h;
+        const rr = (Math.min(w, h) * 0.04) + (i % 4) * 18;
+        targetCtx.fillStyle = i % 2 === 0 ? '#FFFFFF' : cols[0];
+        targetCtx.beginPath();
+        targetCtx.arc(rx, ry, rr, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+      targetCtx.restore();
+    }
+
+    function applyColorAndLensFilter(targetCtx, w, h, filterId) {
+      if (filterId === 'none') return;
+      targetCtx.save();
+      if (filterId === 'warm') {
+        targetCtx.fillStyle = `rgba(251, 146, 60, ${0.18 * intensity})`;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (filterId === 'cool') {
+        targetCtx.fillStyle = `rgba(56, 189, 248, ${0.18 * intensity})`;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (filterId === 'bw') {
+        targetCtx.globalCompositeOperation = 'saturation';
+        targetCtx.fillStyle = '#000000';
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (filterId === 'lightleak') {
+        const g = targetCtx.createRadialGradient(w * 0.08, h * 0.12, 10, w * 0.08, h * 0.12, w * 0.7);
+        g.addColorStop(0, `rgba(249, 115, 22, ${0.42 * intensity})`);
+        g.addColorStop(0.5, `rgba(236, 72, 153, ${0.2 * intensity})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (filterId === 'dreamy') {
+        targetCtx.globalCompositeOperation = 'screen';
+        targetCtx.fillStyle = `rgba(244, 114, 182, ${0.18 * intensity})`;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (filterId === 'prism') {
+        const g = targetCtx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, `rgba(239,68,68,${0.18 * intensity})`);
+        g.addColorStop(0.35, `rgba(250,204,21,${0.16 * intensity})`);
+        g.addColorStop(0.7, `rgba(34,211,238,${0.18 * intensity})`);
+        g.addColorStop(1, `rgba(168,85,247,${0.2 * intensity})`);
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (filterId === 'vintagetv') {
+        targetCtx.fillStyle = `rgba(15, 23, 42, ${0.16 * intensity})`;
+        for (let y = 0; y < h; y += 6) targetCtx.fillRect(0, y, w, 2);
+      } else if (filterId === 'frosted') {
+        const vg = targetCtx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.65);
+        vg.addColorStop(0, 'rgba(255,255,255,0)');
+        vg.addColorStop(1, `rgba(255,255,255,${0.72 * intensity})`);
+        targetCtx.fillStyle = vg;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (filterId === 'duotone') {
+        targetCtx.globalCompositeOperation = 'color';
+        const g = targetCtx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#4F46E5');
+        g.addColorStop(1, '#EC4899');
+        targetCtx.fillStyle = g;
+        targetCtx.globalAlpha = Math.min(0.85, 0.45 * intensity + 0.25);
+        targetCtx.fillRect(0, 0, w, h);
+      }
+      targetCtx.restore();
+    }
+
+    function applyEnhancers(targetCtx, w, h) {
+      if (lowLightEnabled) {
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'screen';
+        targetCtx.fillStyle = 'rgba(255, 248, 230, 0.24)';
+        targetCtx.fillRect(0, 0, w, h);
+        targetCtx.restore();
+      }
+      if (touchUpEnabled) {
+        targetCtx.save();
+        targetCtx.globalAlpha = 0.22;
+        targetCtx.filter = 'blur(3px)';
+        targetCtx.drawImage(targetCtx.canvas, 0, 0, w, h);
+        targetCtx.restore();
+      }
+    }
+
+    function renderLoop() {
+      requestAnimationFrame(renderLoop);
+      if (!demoMode && video.readyState < 2) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w === 0 || h === 0) return;
+
+      if (!demoMode && faceLandmarker && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        const nowMs = performance.now();
+        try {
+          const result = faceLandmarker.detectForVideo(video, nowMs);
+          latestLandmarks = result.faceLandmarks && result.faceLandmarks[0] ? result.faceLandmarks[0] : null;
+          smoothLandmarks(latestLandmarks);
+          latestBlendshapes = {};
+          if (result.faceBlendshapes && result.faceBlendshapes[0]) {
+            result.faceBlendshapes[0].categories.forEach((c) => {
+              latestBlendshapes[c.categoryName] = c.score;
+            });
+          }
+        } catch (e) {
+          latestLandmarks = null;
+          smoothedLandmarks = null;
+        }
+
+        if (activeBg !== 'none' && imageSegmenter) {
+          try {
+            imageSegmenter.segmentForVideo(video, nowMs, (segResult) => {
+              const mask = segResult.categoryMask;
+              if (!mask) return;
+              const mw = mask.width;
+              const mh = mask.height;
+              if (latestSegMaskCanvas.width !== mw || latestSegMaskCanvas.height !== mh) {
+                latestSegMaskCanvas.width = mw;
+                latestSegMaskCanvas.height = mh;
+              }
+              const data = mask.getAsUint8Array();
+              const imgData = latestSegMaskCtx.createImageData(mw, mh);
+              const px = imgData.data;
+              for (let i = 0; i < data.length; i++) {
+                const isPerson = data[i] > 0;
+                const idx = i * 4;
+                px[idx] = 255;
+                px[idx + 1] = 255;
+                px[idx + 2] = 255;
+                px[idx + 3] = isPerson ? 255 : 0;
+              }
+              latestSegMaskCtx.putImageData(imgData, 0, 0);
+              hasSegMask = true;
+            });
+          } catch (segErr) {
+            hasSegMask = false;
+          }
+        }
+      }
+
+      const drawBase = (targetCtx, tw, th) => {
+        if (activeBg !== 'none') {
+          drawProceduralBg(targetCtx, tw, th, activeBg);
+          if (bgCanvas.width !== tw || bgCanvas.height !== th) { bgCanvas.width = tw; bgCanvas.height = th; }
+          drawCoverFrame(bgCtx, tw, th);
+
+          if (!demoMode && hasSegMask && latestSegMaskCanvas.width > 0) {
+            // Pixel-accurate MediaPipe selfie segmentation mask
+            bgCtx.save();
+            bgCtx.globalCompositeOperation = 'destination-in';
+            if (mirrorPreview && facingMode === 'user') {
+              bgCtx.translate(tw, 0);
+              bgCtx.scale(-1, 1);
+            }
+            bgCtx.drawImage(latestSegMaskCanvas, 0, 0, tw, th);
+            bgCtx.restore();
+            targetCtx.drawImage(bgCanvas, 0, 0, tw, th);
+          } else {
+            // Soft silhouette fallback (for Demo Mode / offline)
+            targetCtx.save();
+            targetCtx.beginPath();
+            const anchors = getFaceAnchors(tw, th);
+            targetCtx.ellipse(anchors.center.x, anchors.center.y + th * 0.12, Math.max(tw * 0.24, anchors.faceRadius * 1.15), Math.max(th * 0.36, anchors.faceRadius * 1.85), 0, 0, Math.PI * 2);
+            targetCtx.clip();
+            targetCtx.drawImage(bgCanvas, 0, 0, tw, th);
+            targetCtx.restore();
+          }
+        } else {
+          drawCoverFrame(targetCtx, tw, th);
+        }
+      };
+
+      const overlayOnly = ['normal', 'fullbeard', 'longbeard', 'bigstache', 'shades', 'mustache', 'lasers', 'crown', 'ears', 'chrome', 'neonmesh', 'fire', 'rainbow', 'hearts'].includes(activeFilter);
+      if (overlayOnly && activeColorFilter !== 'fisheye') {
+        drawBase(ctx, w, h);
+        const anchors = getFaceAnchors(w, h);
+        if (activeFilter === 'fullbeard' || activeFilter === 'longbeard' || activeFilter === 'bigstache') {
+          drawRealisticBeard(ctx, anchors, activeFilter, intensity);
+        }
+        if (activeFilter === 'shades') drawShades(ctx, anchors);
+        if (activeFilter === 'mustache') drawMustacheAndHat(ctx, anchors);
+        if (activeFilter === 'lasers') drawLaserEyes(ctx, anchors, intensity);
+        if (activeFilter === 'crown') drawCrown(ctx, anchors);
+        if (activeFilter === 'ears') drawAnimalEars(ctx, anchors);
+        if (activeFilter === 'chrome' || activeFilter === 'neonmesh') drawFaceShader(ctx, anchors, activeFilter, intensity);
+        if (activeFilter === 'fire' || activeFilter === 'rainbow' || activeFilter === 'hearts') drawExpressionFX(ctx, anchors, activeFilter);
+        applyColorAndLensFilter(ctx, w, h, activeColorFilter);
+        applyEnhancers(ctx, w, h);
+        return;
+      }
+
+      if (activeFilter === 'pixel') {
+        const scale = Math.max(0.03, 0.16 - intensity * 0.08);
+        const pw = Math.max(16, Math.floor(w * scale));
+        const ph = Math.max(16, Math.floor(h * scale));
+        if (procCanvas.width !== pw || procCanvas.height !== ph) {
+          procCanvas.width = pw;
+          procCanvas.height = ph;
+        }
+        drawBase(procCtx, pw, ph);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(procCanvas, 0, 0, pw, ph, 0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+        applyColorAndLensFilter(ctx, w, h, activeColorFilter);
+        applyEnhancers(ctx, w, h);
+        return;
+      }
+
+      const warpScale = 0.55;
+      const pw = Math.max(160, Math.floor(w * warpScale));
+      const ph = Math.max(160, Math.floor(h * warpScale));
+      if (procCanvas.width !== pw || procCanvas.height !== ph) {
+        procCanvas.width = pw;
+        procCanvas.height = ph;
+      }
+      drawBase(procCtx, pw, ph);
+      const srcImg = procCtx.getImageData(0, 0, pw, ph);
+      const dstImg = procCtx.createImageData(pw, ph);
+      dstImg.data.set(srcImg.data);
+
+      const anchors = getFaceAnchors(pw, ph);
+
+      if (activeColorFilter === 'fisheye') {
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.center.x, anchors.center.y, anchors.faceRadius * 1.45, intensity * 0.95);
+      } else if (activeFilter === 'bigeyes') {
+        const r = Math.max(24, anchors.eyeDist * 0.58);
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.leftEye.x, anchors.leftEye.y, r, intensity);
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.rightEye.x, anchors.rightEye.y, r, intensity);
+      } else if (activeFilter === 'smile') {
+        applyWideStretch(srcImg.data, dstImg.data, pw, ph, anchors.mouthCenter.x, anchors.mouthCenter.y, anchors.faceRadius * 0.95, anchors.faceRadius * 0.5, intensity);
+      } else if (activeFilter === 'chipmunk') {
+        const cheekR = Math.max(28, anchors.eyeDist * 0.72);
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.leftCheek.x, anchors.leftCheek.y, cheekR, intensity * 0.95);
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.rightCheek.x, anchors.rightCheek.y, cheekR, intensity * 0.95);
+      } else if (activeFilter === 'tinyface') {
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.center.x, anchors.center.y, anchors.faceRadius * 1.05, -Math.min(1.1, intensity));
+      } else if (activeFilter === 'bignose') {
+        const noseR = Math.max(30, anchors.eyeDist * 0.75);
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.noseTip.x, anchors.noseTip.y, noseR, intensity * 1.15);
+      } else if (activeFilter === 'tallface') {
+        applyVerticalStretch(srcImg.data, dstImg.data, pw, ph, anchors.mouthCenter.x, anchors.mouthCenter.y, anchors.faceRadius * 0.85, anchors.faceRadius * 0.95, intensity);
+      } else if (activeFilter === 'alien') {
+        applyRadialWarp(srcImg.data, dstImg.data, pw, ph, anchors.forehead.x, anchors.forehead.y - anchors.eyeDist * 0.15, anchors.faceRadius * 1.05, intensity * 1.1);
+      } else if (activeFilter === 'swirl') {
+        applySwirlWarp(srcImg.data, dstImg.data, pw, ph, anchors.center.x, anchors.center.y, anchors.faceRadius * 1.25, intensity);
+      }
+
+      procCtx.putImageData(dstImg, 0, 0);
+      ctx.drawImage(procCanvas, 0, 0, pw, ph, 0, 0, w, h);
+      applyColorAndLensFilter(ctx, w, h, activeColorFilter);
+      applyEnhancers(ctx, w, h);
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    snapshotBtn.addEventListener('click', () => {
+      flashOverlay.style.opacity = '0.85';
+      setTimeout(() => (flashOverlay.style.opacity = '0'), 60);
+      const dataUrl = canvas.toDataURL('image/png');
+      triggerDownload(dataUrl, `facelens-photo-${Date.now()}.png`);
+      showToast('Photo saved');
+    });
+
+    function startRecording() {
+      recordedChunks = [];
+      const canvasStream = canvas.captureStream(30);
+      const combinedTracks = [...canvasStream.getVideoTracks()];
+
+      if (micEnabled && stream) {
+        stream.getAudioTracks().forEach((t) => combinedTracks.push(t));
+      }
+
+      const combinedStream = new MediaStream(combinedTracks);
+      const mimeTypes = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4'
+      ];
+      let chosenMime = '';
+      for (const mt of mimeTypes) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(mt)) {
+          chosenMime = mt;
+          break;
+        }
+      }
+
+      lastRecordingExt = chosenMime.includes('mp4') ? 'mp4' : 'webm';
+      try {
+        mediaRecorder = chosenMime
+          ? new MediaRecorder(combinedStream, { mimeType: chosenMime })
+          : new MediaRecorder(combinedStream);
+      } catch (e) {
+        showToast('Recording not supported in this browser');
+        return;
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || `video/${lastRecordingExt}` });
+        if (lastRecordingUrl) URL.revokeObjectURL(lastRecordingUrl);
+        lastRecordingUrl = URL.createObjectURL(blob);
+        downloadLastBtn.disabled = false;
+        downloadLastBtn.classList.remove('text-slate-400');
+        downloadLastBtn.classList.add('text-blue-600', 'bg-blue-50', 'border-blue-200');
+        triggerDownload(lastRecordingUrl, `facelens-video-${Date.now()}.${lastRecordingExt}`);
+        showToast(`Video saved (.${lastRecordingExt})`);
+      };
+
+      mediaRecorder.start(100);
+      isRecording = true;
+      recordStartTime = Date.now();
+      recordInner.classList.remove('w-11', 'h-11', 'rounded-full');
+      recordInner.classList.add('w-6', 'h-6', 'rounded-md');
+      recTimerPill.classList.remove('hidden');
+      recTimerText.textContent = '00:00';
+
+      recordTimerInterval = setInterval(() => {
+        const secs = Math.floor((Date.now() - recordStartTime) / 1000);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        recTimerText.textContent = `${mm}:${ss}`;
+      }, 250);
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      isRecording = false;
+      clearInterval(recordTimerInterval);
+      recordInner.classList.add('w-11', 'h-11', 'rounded-full');
+      recordInner.classList.remove('w-6', 'h-6', 'rounded-md');
+      recTimerPill.classList.add('hidden');
+    }
+
+    recordBtn.addEventListener('click', () => {
+      if (isRecording) stopRecording();
+      else startRecording();
+    });
+
+    downloadLastBtn.addEventListener('click', () => {
+      if (lastRecordingUrl) {
+        triggerDownload(lastRecordingUrl, `facelens-video-${Date.now()}.${lastRecordingExt}`);
+        showToast('Downloaded again');
+      }
+    });
+
+    intensitySlider.addEventListener('input', (e) => {
+      intensity = parseFloat(e.target.value);
+      intensityValue.textContent = `${Math.round(intensity * 100)}%`;
+    });
+
+    tabArBtn.addEventListener('click', () => { activeTab = 'ar'; renderFilterCarousel(); });
+    tabFilterBtn.addEventListener('click', () => { activeTab = 'filters'; renderFilterCarousel(); });
+    tabBgBtn.addEventListener('click', () => { activeTab = 'bg'; renderFilterCarousel(); });
+
+    touchUpBtn.addEventListener('click', () => {
+      touchUpEnabled = !touchUpEnabled;
+      touchUpBtn.classList.toggle('bg-blue-50', touchUpEnabled);
+      touchUpBtn.classList.toggle('border-blue-500', touchUpEnabled);
+      touchUpBtn.classList.toggle('text-blue-700', touchUpEnabled);
+      showToast(touchUpEnabled ? 'Touch Up on' : 'Touch Up off');
+    });
+
+    lowLightBtn.addEventListener('click', () => {
+      lowLightEnabled = !lowLightEnabled;
+      lowLightBtn.classList.toggle('bg-amber-50', lowLightEnabled);
+      lowLightBtn.classList.toggle('border-amber-500', lowLightEnabled);
+      lowLightBtn.classList.toggle('text-amber-700', lowLightEnabled);
+      showToast(lowLightEnabled ? 'Low Light on' : 'Low Light off');
+    });
+
+    customBgInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          customBgImg = img;
+          activeBg = 'custom';
+          updateFilterUI();
+          showToast('Custom background loaded');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    mirrorToggleBtn.addEventListener('click', () => {
+      mirrorPreview = !mirrorPreview;
+      mirrorToggleBtn.classList.toggle('text-blue-600', mirrorPreview);
+      mirrorToggleBtn.classList.toggle('text-slate-400', !mirrorPreview);
+      showToast(mirrorPreview ? 'Mirror on' : 'Mirror off');
+    });
+
+    micToggleBtn.addEventListener('click', () => {
+      micEnabled = !micEnabled;
+      micOnIcon.classList.toggle('hidden', !micEnabled);
+      micOffIcon.classList.toggle('hidden', micEnabled);
+      if (stream) {
+        stream.getAudioTracks().forEach((t) => (t.enabled = micEnabled));
+      }
+      showToast(micEnabled ? 'Mic on' : 'Mic muted');
+    });
+
+    retryCameraBtn.addEventListener('click', startCamera);
+
+    demoModeBtn.addEventListener('click', () => {
+      demoMode = true;
+      permissionOverlay.classList.add('hidden');
+      trackingBadge.textContent = 'Demo Mode';
+      trackingBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+      resizeCanvas();
+      showToast('Demo Mode active');
+    });
+
+    renderFilterCarousel();
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      startCamera();
+      initFaceTracker();
+      requestAnimationFrame(renderLoop);
+    });
+  </script>
 </body>
 </html>
